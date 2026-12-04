@@ -1,0 +1,44 @@
+[
+  {
+    "id": "comprobantes",
+    "nombre": "Comprobantes",
+    "descripcion": "Lee los comprobantes de pago que llegan al WhatsApp y los ordena por cuenta con Claude.",
+    "icono": "🧾",
+    "url": "https://naye143.github.io/comprobantes/",
+    "repo": "naye143/comprobantes",
+    "publico": true,
+    "hosting": "GitHub Pages + programa en la compu",
+    "notas": "El lector de WhatsApp corre en la compu (INSTALAR.bat). La web es solo la vista."
+  },
+  {
+    "id": "stock",
+    "nombre": "Stock y ventas",
+    "descripcion": "Control de stock y ventas de Nayes Jeans.",
+    "icono": "👖",
+    "url": "https://naye143.github.io/nayes-jeans/",
+    "repo": "naye143/nayes-jeans",
+    "publico": true,
+    "hosting": "GitHub Pages"
+  },
+  {
+    "id": "catalogo",
+    "nombre": "Catálogo por mayor",
+    "descripcion": "Catálogo de Nayes Jeans para clientes mayoristas.",
+    "icono": "🛍️",
+    "url": "https://nayesjeans.github.io/",
+    "repo": "nayesjeans/nayesjeans.github.io",
+    "publico": true,
+    "hosting": "GitHub Pages"
+  },
+  {
+    "id": "asesor",
+    "nombre": "Asesor financiero",
+    "descripcion": "Gastos, presupuestos, metas de ahorro y avisos de pago.",
+    "icono": "💰",
+    "url": "",
+    "repo": "naye143/asesor-financiero",
+    "publico": false,
+    "hosting": "Vercel",
+    "notas": "Falta poner el link de Vercel en apps.json."
+  }
+]
