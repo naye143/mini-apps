@@ -192,9 +192,15 @@ function calcComprobantes(d, p) {
   const actual = enDias(diasPeriodo(p));
   const previo = enDias(diasPeriodo(2 * p).slice(0, p));
   const valido = (c) => !['desconocidos', 'descartados'].includes(c.destino);
+  // "Hoy" se compara con ayer hasta la misma hora, para que no parezca que bajó.
+  const corte = p === 1 ? (c) => c.ms <= Date.now() - 864e5 : () => true;
   const ca = d.comprobantes.filter((c) => actual(diaKey(c.ms)));
-  const cp = d.comprobantes.filter((c) => previo(diaKey(c.ms)));
-  const cobrado = ca.filter(valido).reduce((s, c) => s + N(c.monto), 0);
+  const cp = d.comprobantes.filter((c) => previo(diaKey(c.ms)) && corte(c));
+  // Cobrado: solo pesos, sin repetidos y sin los que están para revisar.
+  const cuentaPlata = (c) => valido(c) && !c.duplicado && (!c.moneda || c.moneda === 'ARS');
+  const cobrado = ca.filter(cuentaPlata).reduce((s, c) => s + N(c.monto), 0);
+  const cobradoUSD = ca.filter((c) => valido(c) && !c.duplicado && c.moneda === 'USD').reduce((s, c) => s + N(c.monto), 0);
+  const repetidos = ca.filter((c) => c.duplicado).length;
   const nombres = Object.fromEntries(d.cuentas.map((c) => [c.id, c.nombre]));
   nombres.desconocidos = 'Para revisar';
   nombres.descartados = 'Descartados';
@@ -204,7 +210,8 @@ function calcComprobantes(d, p) {
   const e = d.estado;
   const prendida = e && Date.now() - N(e.visto) < 3 * 60 * 1000;
   return {
-    cantidad: ca.length, cambio: cambio(ca.length, cp.length), cobrado,
+    cantidad: ca.length, cambio: cambio(ca.length, cp.length), cobrado, cobradoUSD, repetidos,
+    asignados: ca.filter(valido).length,
     revisar: d.comprobantes.filter((c) => c.destino === 'desconocidos').length,
     porCuenta, graf,
     compu: !e ? 'sin' : !prendida ? 'apagada' : e.estado === 'conectado' ? 'ok' : 'desconectada',
@@ -329,7 +336,7 @@ const VISTAS = {
     const ia = cp && calcIA(cp, p);
     const k = [
       kpi('Ventas', 'money', v ? plata(v.total) : '—', v ? `${flecha(v.cambio)}${esc(nombrePeriodo())}` : 'Conectá Stock y ventas'),
-      kpi('Comprobantes', 'receipt', c ? String(c.cantidad) : '—', c ? `${flecha(c.cambio)}${plata(c.cobrado)} cobrado` : 'Conectá Comprobantes'),
+      kpi('Comprobantes', 'receipt', c ? String(c.cantidad) : '—', c ? `${flecha(c.cambio)}${plata(c.cobrado)} cobrado${S.periodo === 1 ? ' · vs. ayer a esta hora' : ''}` : 'Conectá Comprobantes'),
       kpi('Para revisar', 'clock', c ? String(c.revisar) : '—', c ? (c.revisar ? '<span class="down">↓ Necesita atención</span>' : '<span class="up">✓ Todo en orden</span>') : '—'),
       kpi('Gasto en IA', 'spark', ia ? usdCorto(ia.total) : '—', ia ? `${flecha(ia.cambio, true)}${esc(nombrePeriodo())}` : cp ? 'Falta actualizar la compu' : 'Conectá Comprobantes'),
     ].join('');
@@ -388,7 +395,7 @@ const VISTAS = {
     const compu = { ok: '<span class="up">● Conectada al WhatsApp</span>', desconectada: '<span class="down">● WhatsApp desconectado</span>', apagada: '<span class="amber">● No responde hace un rato</span>', sin: '<span class="amber">● Falta conectar</span>' }[c.compu];
     const k = [
       kpi('Comprobantes', 'receipt', String(c.cantidad), `${flecha(c.cambio)}${esc(nombrePeriodo())}`),
-      kpi('Cobrado', 'money', plata(c.cobrado), 'Sin contar los dudosos'),
+      kpi('Cobrado', 'money', plata(c.cobrado), `Suma de ${c.asignados - c.repetidos} comprobantes ya asignados${c.cobradoUSD ? ` · aparte ${usd(c.cobradoUSD)}` : ''}${c.repetidos ? ` · ${c.repetidos} repetidos no cuentan` : ''}`),
       kpi('Para revisar', 'clock', String(c.revisar), c.revisar ? '<span class="down">↓ Necesita atención</span>' : '<span class="up">✓ Todo en orden</span>'),
       kpi('La compu', 'plug', { ok: 'Conectada', desconectada: 'Sin WhatsApp', apagada: 'Apagada', sin: '—' }[c.compu], compu),
     ].join('');
