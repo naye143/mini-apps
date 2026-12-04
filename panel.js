@@ -27,6 +27,7 @@ const PAGINAS = [
   { grupo: 'Principal' },
   { id: 'inicio', nombre: 'Dashboard', icono: 'grid' },
   { id: 'ia', nombre: 'Gasto en IA', icono: 'spark', fuente: 'cp' },
+  { id: 'gastos', nombre: 'Gastos', icono: 'money' },
   { grupo: 'Mis apps' },
   { id: 'stock', nombre: 'Stock y ventas', icono: 'box', fuente: 'nj' },
   { id: 'comprobantes', nombre: 'Comprobantes', icono: 'receipt', fuente: 'cp' },
@@ -243,6 +244,50 @@ function calcCredito(d) {
   const porDia = ult.reduce((s, [, f]) => s + N(f.total), 0) / 7;
   return { ...c, real: Boolean(real), refrescado: real?.refrescado || null, gastado, queda, pct: Math.min(100, (gastado / N(c.monto)) * 100), alcanza: porDia > 0 ? Math.floor(queda / porDia) : null, viejo: c.desde < new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10) };
 }
+// ---------- gastos de servicios (Railway, plan de Claude, dominio, etc.) ----------
+// Se guardan en Firebase de Comprobantes (espacios/{uid}/datos/panelGastos) para verlos en la compu y en el celu.
+// Sin sesión de Comprobantes, quedan en este navegador.
+async function leerGastos() {
+  if (!DEMO && conectada('cp')) {
+    try {
+      const { db, user } = fb('cp');
+      const d = await db.doc(`espacios/${user.uid}/datos/panelGastos`).get();
+      if (d.exists) return { items: d.data().items || [], donde: 'nube' };
+      const local = JSON.parse(leer('gastos', '[]'));
+      return { items: local, donde: 'nube' };
+    } catch (x) { console.warn('gastos', x); }
+  }
+  if (DEMO) return { items: S.gastosDemo ||= [{ id: 'r', nombre: 'Railway', monto: 5, moneda: 'USD', cada: 'mes' }, { id: 'c', nombre: 'Plan de Claude', monto: 20, moneda: 'USD', cada: 'mes' }, { id: 'd', nombre: 'Dominio', monto: 18000, moneda: 'ARS', cada: 'año' }], donde: 'demo' };
+  try { return { items: JSON.parse(leer('gastos', '[]')), donde: 'local' }; } catch { return { items: [], donde: 'local' }; }
+}
+async function guardarGastos(items) {
+  if (DEMO) { S.gastosDemo = items; return 'demo'; }
+  guardar('gastos', JSON.stringify(items));
+  if (!conectada('cp')) return 'local';
+  const { db, user } = fb('cp');
+  await db.doc(`espacios/${user.uid}/datos/panelGastos`).set({ items, actualizado: Date.now() });
+  return 'nube';
+}
+// Lo gastado en la API de Claude en el mes calendario (real de Anthropic si está, si no el cálculo de la app)
+function claudeMes(cp) {
+  const ia = cp?.estado?.ia;
+  if (!ia?.dias) return null;
+  const mes = new Date().toISOString().slice(0, 7);
+  const real = ia.real;
+  const corte = real?.refrescado ? String(real.refrescado).slice(0, 10) : null;
+  let total = 0;
+  for (const k of new Set([...Object.keys(ia.dias), ...Object.keys(real?.dias || {})])) {
+    if (!k.startsWith(mes)) continue;
+    const est = N(ia.dias[k]?.total), r = N(real?.dias?.[k]);
+    total += !real ? est : corte && k >= corte ? Math.max(r, est) : r;
+  }
+  const ult30 = [...Array(30)].map((_, i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
+  const porMes = ult30.reduce((s, k) => s + Math.max(N(ia.dias[k]?.total), N(real?.dias?.[k])), 0);
+  return { total, porMes, real: Boolean(real) };
+}
+const alMes = (g) => (g.cada === 'año' ? N(g.monto) / 12 : N(g.monto));
+const montoMoneda = (n, moneda) => (moneda === 'ARS' ? plata(n) : usd(n));
+
 function cajaCredito(cp) {
   const c = calcCredito(cp);
   const hoy = new Date().toISOString().slice(0, 10);
@@ -408,6 +453,31 @@ const VISTAS = {
     return head + filtros('comprobantes') + `<div class="kpis">${k}</div>${cajaCredito(cp)}${graf}<div class="row2">${reparto}${proy}</div>${porUsuario}`;
   },
 
+  async gastos() {
+    const head = encabezado('Gastos', 'Lo que pagás por mes para que funcionen tus mini apps');
+    const [g, cp] = await Promise.all([leerGastos(), datos('cp')]);
+    const cl = claudeMes(cp);
+    const usdMes = g.items.filter((x) => x.moneda !== 'ARS').reduce((s, x) => s + alMes(x), 0) + (cl ? cl.porMes : 0);
+    const arsMes = g.items.filter((x) => x.moneda === 'ARS').reduce((s, x) => s + alMes(x), 0);
+    const k = [
+      kpi('Por mes en dólares', 'money', usd(usdMes), cl ? 'Servicios + Claude API (según los últimos 30 días)' : 'Servicios en dólares'),
+      kpi('Por mes en pesos', 'money', plata(arsMes), 'Servicios en pesos'),
+      kpi('Claude API este mes', 'spark', cl ? usdCorto(cl.total) : '—', cl ? (cl.real ? '<span class="up">● Real de Anthropic</span>' : 'Cálculo de la app') : cp ? 'Falta que lleguen los datos' : 'Conectá Comprobantes'),
+      kpi('Servicios', 'box', String(g.items.length + (cl ? 1 : 0)), 'Anotados en la lista'),
+    ].join('');
+    const filaClaude = cl ? `<div class="li"><span>Claude API<small>Comprobantes y facturas · se calcula solo</small></span><b>${usd(cl.porMes)} <small class="muted">/mes</small></b></div>` : '';
+    const filas = g.items.map((x) => `<div class="li"><span>${esc(x.nombre)}<small>${esc(montoMoneda(x.monto, x.moneda))} por ${esc(x.cada)}${x.cada === 'año' ? ` · ${esc(montoMoneda(alMes(x), x.moneda))} por mes` : ''}</small></span><span class="li-der"><b>${esc(montoMoneda(alMes(x), x.moneda))} <small class="muted">/mes</small></b><button class="linkbtn" data-borrar-gasto="${esc(x.id)}" aria-label="Borrar ${esc(x.nombre)}">Borrar</button></span></div>`).join('');
+    const sugeridos = ['Railway', 'Plan de Claude', 'Dominio', 'Firebase', 'Vercel'].filter((n) => !g.items.some((x) => x.nombre.toLowerCase() === n.toLowerCase()));
+    const form = `<form class="gasto" id="form-gasto"><input name="nombre" placeholder="Qué es (ej: Railway)" required maxlength="40"><input name="monto" type="number" step="0.01" min="0" placeholder="Monto" required><select name="moneda"><option value="USD">US$</option><option value="ARS">$ pesos</option></select><select name="cada"><option value="mes">por mes</option><option value="año">por año</option></select><button class="btn">Agregar</button></form>
+      ${sugeridos.length ? `<div class="chips">${sugeridos.map((n) => `<button class="chip" data-sugerido="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>` : ''}
+      <p class="err" data-err-gasto></p>`;
+    const donde = g.donde === 'local' ? '<p class="muted small">Se guarda en este navegador. Si conectás Comprobantes, se guarda en tu cuenta y lo ves en todos lados.</p>' : '';
+    const lista = caja('Tus gastos', 'Lo de Claude API se actualiza solo. Lo demás lo anotás vos (mirá cuánto te cobra cada servicio).', `<div class="list">${filaClaude}${filas || (filaClaude ? '' : '<p class="empty">Todavía no anotaste nada.</p>')}</div><div class="gap"></div>${form}${donde}`);
+    const dist = Object.fromEntries([...(cl ? [['Claude API', cl.porMes]] : []), ...g.items.filter((x) => x.moneda !== 'ARS').map((x) => [x.nombre, alMes(x)])]);
+    const reparto = Object.keys(dist).length > 1 ? `<div class="gap"></div>${caja('En qué se van los dólares', 'Por mes', distribucion(dist, usd))}` : '';
+    return head + `<div class="kpis">${k}</div>${lista}${reparto}`;
+  },
+
   async stock() {
     const head = encabezado('Stock y ventas', 'Ventas, stock y pedidos de Nayes Jeans');
     const nj = await datos('nj');
@@ -520,6 +590,13 @@ document.addEventListener('click', (e) => {
   const salir = e.target.closest('[data-salir]');
   if (salir) { fb(salir.dataset.salir).auth.signOut(); return; }
   if (e.target.closest('#refrescar')) { refrescar(); return; }
+  const sug = e.target.closest('[data-sugerido]');
+  if (sug) { const f = $('#form-gasto'); f.nombre.value = sug.dataset.sugerido; f.monto.focus(); return; }
+  const borrar = e.target.closest('[data-borrar-gasto]');
+  if (borrar) {
+    leerGastos().then((g) => guardarGastos(g.items.filter((x) => x.id !== borrar.dataset.borrarGasto))).then(render).catch(() => alert('No se pudo borrar. Probá de nuevo.'));
+    return;
+  }
   if (e.target.closest('#toggle')) $('#layout').classList.toggle('cerrado');
 });
 
@@ -529,6 +606,22 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   guardar('credito', JSON.stringify({ monto: +f.monto.value, desde: f.desde.value }));
   render();
+});
+document.addEventListener('submit', async (e) => {
+  const f = e.target.closest('#form-gasto');
+  if (!f) return;
+  e.preventDefault();
+  const err = $('[data-err-gasto]');
+  const nuevo = { id: Date.now().toString(36), nombre: f.nombre.value.trim(), monto: +f.monto.value, moneda: f.moneda.value, cada: f.cada.value };
+  if (!nuevo.nombre || !(nuevo.monto >= 0)) return;
+  err.textContent = 'Guardando…';
+  try {
+    const g = await leerGastos();
+    await guardarGastos([...g.items, nuevo]);
+    render();
+  } catch (x) {
+    err.textContent = 'No se pudo guardar en tu cuenta (' + (x.code || x.message) + '). Quedó guardado en este navegador.';
+  }
 });
 document.addEventListener('submit', async (e) => {
   const form = e.target.closest('form.login');

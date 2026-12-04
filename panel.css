@@ -168,3 +168,14 @@ h1 { font-size: 32px; margin: 0; letter-spacing: -.02em; }
 @media (max-width: 760px) { .credito { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .credito-num { text-align: left; } }
 .credito .btn { justify-content: center; }
+
+/* Gastos */
+.gasto { display: grid; grid-template-columns: 2fr 1fr auto auto auto; gap: 10px; }
+.gasto input, .gasto select { background: #0d0d0d; border: 1px solid var(--line2); color: var(--text); padding: 10px 12px; font: inherit; min-width: 0; color-scheme: dark; }
+.gasto .btn { justify-content: center; }
+@media (max-width: 760px) { .gasto { grid-template-columns: 1fr 1fr; } .gasto input[name="nombre"], .gasto .btn { grid-column: 1 / -1; } }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip { background: none; border: 1px solid var(--line2); color: var(--muted); padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; }
+.chip:hover { color: var(--text); border-color: var(--green); }
+.li-der { display: flex; align-items: center; gap: 14px; }
+.li small.muted, .li b small { font-weight: 400; }
