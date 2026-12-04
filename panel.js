@@ -276,6 +276,7 @@ function calcIA(d, p) {
     cambio: cambio(total, sum(prev, 'total')),
     hoy: N(fila(keys[keys.length - 1]).total), limite: N(ia.limiteDiario),
     promedio, proyMes: promedio * 30,
+    porUsuario: Array.isArray(ia.usuarios) ? Object.fromEntries(ia.usuarios.map((u) => [u.nombre || 'Sin nombre', keys.reduce((s, k) => s + N(u.dias?.[k]), 0)])) : null,
     graf: keysUTC(Math.max(7, p)).map((k) => { const f = fila(k); const c = N(f.comprobantes), fa = N(f.facturas); const resto = Math.max(0, N(f.total) - c - fa); return { k, a: c + resto, b: fa }; }),
   };
 }
@@ -303,7 +304,7 @@ const EJEMPLO = {
     const dias = {};
     for (let i = 0; i < 30; i++) { const c = 0.03 + ((i * 7) % 6) * 0.012, f = i % 3 ? 0.01 + ((i * 3) % 4) * 0.008 : 0; dias[new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)] = { total: c + f, comprobantes: c, facturas: f }; }
     const realDias = Object.fromEntries(Object.entries(dias).map(([k, f]) => [k, +(f.total * 1.04).toFixed(4)]));
-    return { comprobantes, cuentas, estado: { estado: 'conectado', visto: Date.now() - 30000, ia: { limiteDiario: 1, dias, real: { dias: realDias, refrescado: new Date(Date.now() - 5 * 36e5).toISOString() } } } };
+    return { comprobantes, cuentas, estado: { estado: 'conectado', visto: Date.now() - 30000, ia: { limiteDiario: 1, dias, usuarios: [['Naye', 0.6], ['Local Once', 0.3], ['Romina', 0.1]].map(([nombre, f]) => ({ nombre, dias: Object.fromEntries(Object.entries(dias).map(([k, v]) => [k, +(v.total * f).toFixed(4)])) })), real: { dias: realDias, refrescado: new Date(Date.now() - 5 * 36e5).toISOString() } } } };
   },
 };
 
@@ -348,7 +349,7 @@ const caja = (titulo, desc, cuerpo, extra = '') => `<section class="box"><h2>${e
 const encabezado = (t, s) => `<h1>${esc(t)}</h1><p class="sub">${esc(s)}</p>`;
 const donaStock = (v) => dona([{ n: 'Con stock', v: v.stock.ok, c: 'var(--green)' }, { n: 'Stock bajo', v: v.stock.bajo, c: 'var(--amber)' }, { n: 'Sin stock', v: v.stock.sin, c: 'var(--red)' }], v.stock.ok + v.stock.bajo + v.stock.sin);
 const leyendaIA = (limite) => `<div class="legend"><span style="--c:var(--green)">Comprobantes</span><span style="--c:var(--violet)">Facturas</span>${limite ? '<span style="--c:var(--red)">Límite diario</span>' : ''}</div>`;
-const iaPendiente = () => caja('Gasto en IA', 'Lo que se gasta en Claude en Comprobantes y Facturas', '<p class="empty">Todavía no llegan los datos de gasto. Aparecen cuando la compu de Comprobantes tenga la última actualización: tocá <b>Actualizar</b> en la app de Comprobantes cuando aparezca el aviso.</p>');
+const iaPendiente = () => caja('Gasto en IA', 'Lo que se gasta en Claude en Comprobantes y Facturas', '<p class="empty">Todavía no llegan los datos de gasto. Aparecen cuando el programa de Comprobantes tenga la última versión.</p>');
 
 function filtros(app) {
   const seg = [1, 7, 30].map((p) => `<button data-periodo="${p}" aria-pressed="${S.periodo === p}">${NOMBRES_PERIODO[p]}</button>`).join('');
@@ -403,7 +404,8 @@ const VISTAS = {
     const graf = caja('Gasto por día', mostrarLimite ? 'La línea roja es el freno diario: si se pasa, lo que llega ese día va a Revisar sin usar IA' : `Lejos del freno diario de ${usd(ia.limite)}`, barras(ia.graf, (x) => `${usdCorto(N(x.a) + N(x.b))} (comp. ${usdCorto(x.a)} · fact. ${usdCorto(x.b)})`, { limite: mostrarLimite }) + leyendaIA(mostrarLimite));
     const reparto = caja('En qué se va', nombrePeriodo(), dona([{ n: 'Comprobantes', v: ia.comp + ia.sinSeparar, c: 'var(--green)', fmt: usdCorto }, { n: 'Facturas', v: ia.fact, c: 'var(--violet)', fmt: usdCorto }], usdCorto(ia.total)));
     const proy = caja('Proyección', 'Según el promedio de los últimos 30 días', `<div class="list"><div class="li"><span>Promedio por día</span><b>${usdCorto(ia.promedio)}</b></div><div class="li"><span>Si sigue así, en un mes</span><b>${usd(ia.proyMes)}</b></div></div><p class="desc" style="margin:12px 0 0">Calculado con los precios del modelo que usa la compu. El cobro real lo ves en console.anthropic.com.</p>`);
-    return head + filtros('comprobantes') + `<div class="kpis">${k}</div>${cajaCredito(cp)}${graf}<div class="row2">${reparto}${proy}</div>`;
+    const porUsuario = ia.porUsuario ? `<div class="gap"></div>${caja('Gasto por usuario', `${nombrePeriodo()} · cálculo de la app con lo que procesa cada perfil (Anthropic solo da el total)`, distribucion(ia.porUsuario, usdCorto))}` : '';
+    return head + filtros('comprobantes') + `<div class="kpis">${k}</div>${cajaCredito(cp)}${graf}<div class="row2">${reparto}${proy}</div>${porUsuario}`;
   },
 
   async stock() {
