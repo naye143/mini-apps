@@ -158,3 +158,13 @@ h1 { font-size: 32px; margin: 0; letter-spacing: -.02em; }
 .gap { height: 24px; }
 .donut b.largo { font-size: 17px; }
 .pill[hidden] { display: none; }
+.credito-top { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 16px; }
+.credito-num { display: grid; gap: 4px; text-align: right; }
+.credito-num b { font-size: 22px; }
+.track.big { height: 12px; background: var(--track); }
+.track.big .fill { height: 100%; background: var(--c); }
+.credito { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; max-width: 560px; }
+.credito input { background: #0d0d0d; border: 1px solid var(--line2); color: var(--text); padding: 10px 12px; font: inherit; min-width: 0; color-scheme: dark; }
+@media (max-width: 760px) { .credito { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .credito-num { text-align: left; } }
+.credito .btn { justify-content: center; }

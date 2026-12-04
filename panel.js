@@ -221,6 +221,33 @@ function calcComprobantes(d, p) {
 
 // El resumen de gasto en IA lo sube la compu de Comprobantes a datos/estado.ia
 // (fechas en hora UTC, como las guarda la compu).
+// Crédito cargado en la consola de Claude (se guarda en este navegador).
+function leerCredito() { try { const c = JSON.parse(leer('credito', 'null')); return c && N(c.monto) > 0 && c.desde ? c : null; } catch { return null; } }
+function calcCredito(d) {
+  const c = leerCredito();
+  const dias = d?.estado?.ia?.dias;
+  if (!c || !dias) return c ? { ...c, sinDatos: true } : null;
+  const gastado = Object.entries(dias).filter(([k]) => k >= c.desde).reduce((s, [, f]) => s + N(f.total), 0);
+  const queda = Math.max(0, N(c.monto) - gastado);
+  const ult = Object.entries(dias).filter(([k]) => k >= new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10));
+  const porDia = ult.reduce((s, [, f]) => s + N(f.total), 0) / 7;
+  return { ...c, gastado, queda, pct: Math.min(100, (gastado / N(c.monto)) * 100), alcanza: porDia > 0 ? Math.floor(queda / porDia) : null, viejo: c.desde < new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10) };
+}
+function cajaCredito(cp) {
+  const c = calcCredito(cp);
+  const hoy = new Date().toISOString().slice(0, 10);
+  const form = `<form class="credito" id="form-credito"><input name="monto" type="number" step="0.01" min="0" placeholder="Cargué US$ (ej: 5)" value="${c ? esc(c.monto) : ''}" required><input name="desde" type="date" max="${hoy}" value="${c ? esc(c.desde) : hoy}" required><button class="btn">${c ? 'Actualizar' : 'Guardar'}</button></form>`;
+  if (!c) return caja('Crédito de Claude', 'Poné cuánto cargaste en la consola de Claude y qué día, y el panel te va restando lo que gasta la app', form);
+  if (c.sinDatos) return caja('Crédito de Claude', `Cargaste ${usd(c.monto)}. Falta que la compu suba el gasto para poder restarlo.`, form);
+  const color = c.queda <= N(c.monto) * 0.2 ? 'var(--red)' : c.queda <= N(c.monto) * 0.5 ? 'var(--amber)' : 'var(--green)';
+  const cuerpo = `<div class="credito-top"><div><span class="muted small">Te queda (aprox.)</span><div class="kpi-val" style="color:${color};margin:6px 0">${usd(c.queda)}</div><span class="muted small">de ${usd(c.monto)} cargados el ${esc(etiquetaDia(c.desde))}</span></div>
+    <div class="credito-num"><span class="muted small">Gastado</span><b>${usdCorto(c.gastado)}</b><span class="muted small">${c.alcanza !== null ? `Al ritmo de esta semana alcanza para ~${c.alcanza} días` : 'Sin gasto esta semana'}</span></div></div>
+    <div class="track big"><div class="fill" style="width:${c.pct}%;--c:${color}"></div></div>
+    ${c.viejo ? '<p class="desc amber" style="margin:10px 0 0">La carga tiene más de 30 días: el gasto anterior a eso no está en el panel, así que puede quedarte menos.</p>' : ''}
+    <p class="desc" style="margin:12px 0 14px">Es un cálculo con los tokens de cada lectura. El saldo exacto está en la consola de Claude (Billing). Si no coincide, corregí el monto o la fecha acá.</p>${form}`;
+  return caja('Crédito de Claude', 'Lo que cargaste menos lo que gastó la app desde ese día', cuerpo);
+}
+
 function calcIA(d, p) {
   const ia = d.estado?.ia;
   if (!ia || !ia.dias) return null;
@@ -338,7 +365,7 @@ const VISTAS = {
       kpi('Ventas', 'money', v ? plata(v.total) : '—', v ? `${flecha(v.cambio)}${esc(nombrePeriodo())}` : 'Conectá Stock y ventas'),
       kpi('Comprobantes', 'receipt', c ? String(c.cantidad) : '—', c ? `${flecha(c.cambio)}${plata(c.cobrado)} cobrado${S.periodo === 1 ? ' · vs. ayer a esta hora' : ''}` : 'Conectá Comprobantes'),
       kpi('Para revisar', 'clock', c ? String(c.revisar) : '—', c ? (c.revisar ? '<span class="down">↓ Necesita atención</span>' : '<span class="up">✓ Todo en orden</span>') : '—'),
-      kpi('Gasto en IA', 'spark', ia ? usdCorto(ia.total) : '—', ia ? `${flecha(ia.cambio, true)}${esc(nombrePeriodo())}` : cp ? 'Falta actualizar la compu' : 'Conectá Comprobantes'),
+      kpi('Gasto en IA', 'spark', ia ? usdCorto(ia.total) : '—', ia ? (calcCredito(cp)?.queda !== undefined ? `Te quedan <b>${usd(calcCredito(cp).queda)}</b> de crédito` : `${flecha(ia.cambio, true)}${esc(nombrePeriodo())}`) : cp ? 'Falta actualizar la compu' : 'Conectá Comprobantes'),
     ].join('');
     const tag = v && v.cambio !== null ? ` <span class="tag${v.cambio < 0 ? ' down' : ''}">${v.cambio >= 0 ? '↗' : '↘'} ${Math.abs(v.cambio)}%</span>` : '';
     const ventasBox = v ? caja('Ventas', `${nombrePeriodo()}: ${plata(v.total)} en ${v.cantidad} ventas`, barras(v.graf, (x) => plata(x.a)), tag) : sinDatos('nj');
@@ -352,7 +379,7 @@ const VISTAS = {
     const cp = await datos('cp');
     if (!cp) return head + sinDatos('cp');
     const ia = calcIA(cp, S.periodo);
-    if (!ia) return head + iaPendiente();
+    if (!ia) return head + iaPendiente() + cajaCredito(cp);
     const usoHoy = ia.limite ? Math.round((ia.hoy / ia.limite) * 100) : null;
     const k = [
       kpi('Gasto total', 'spark', usdCorto(ia.total), `${flecha(ia.cambio, true)}${esc(nombrePeriodo())}`),
@@ -365,7 +392,7 @@ const VISTAS = {
     const graf = caja('Gasto por día', mostrarLimite ? 'La línea roja es el freno diario: si se pasa, lo que llega ese día va a Revisar sin usar IA' : `Lejos del freno diario de ${usd(ia.limite)}`, barras(ia.graf, (x) => `${usdCorto(N(x.a) + N(x.b))} (comp. ${usdCorto(x.a)} · fact. ${usdCorto(x.b)})`, { limite: mostrarLimite }) + leyendaIA(mostrarLimite));
     const reparto = caja('En qué se va', nombrePeriodo(), dona([{ n: 'Comprobantes', v: ia.comp + ia.sinSeparar, c: 'var(--green)', fmt: usdCorto }, { n: 'Facturas', v: ia.fact, c: 'var(--violet)', fmt: usdCorto }], usdCorto(ia.total)));
     const proy = caja('Proyección', 'Según el promedio de los últimos 30 días', `<div class="list"><div class="li"><span>Promedio por día</span><b>${usdCorto(ia.promedio)}</b></div><div class="li"><span>Si sigue así, en un mes</span><b>${usd(ia.proyMes)}</b></div></div><p class="desc" style="margin:12px 0 0">Calculado con los precios del modelo que usa la compu. El cobro real lo ves en console.anthropic.com.</p>`);
-    return head + filtros('comprobantes') + `<div class="kpis">${k}</div>${graf}<div class="row2">${reparto}${proy}</div>`;
+    return head + filtros('comprobantes') + `<div class="kpis">${k}</div>${cajaCredito(cp)}${graf}<div class="row2">${reparto}${proy}</div>`;
   },
 
   async stock() {
@@ -483,6 +510,13 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#toggle')) $('#layout').classList.toggle('cerrado');
 });
 
+document.addEventListener('submit', (e) => {
+  const f = e.target.closest('#form-credito');
+  if (!f) return;
+  e.preventDefault();
+  guardar('credito', JSON.stringify({ monto: +f.monto.value, desde: f.desde.value }));
+  render();
+});
 document.addEventListener('submit', async (e) => {
   const form = e.target.closest('form.login');
   if (!form) return;
