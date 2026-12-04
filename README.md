@@ -1,13 +1,17 @@
 # Mis mini apps
 
-Panel para tener todas mis mini apps en un solo lugar, con las estadísticas de cada una. Cada app sigue en su propio repo y con su propio link.
+Panel para tener todas mis mini apps en un solo lugar, con las estadísticas de cada una: **https://naye143.github.io/mini-apps/**
 
-- **Stock y ventas**: ventas de hoy y del mes, prendas vendidas, gráfico de 7 días, stock bajo y pedidos pendientes.
-- **Comprobantes**: cuántos llegaron hoy, cuánto se cobró, cuántos hay para revisar y si la compu está conectada al WhatsApp.
-- **Catálogo**: artículos publicados y sin stock.
+- **Dashboard**: ventas, comprobantes, para revisar y gasto en IA del período (hoy, 7 o 30 días).
+- **Gasto en IA**: lo que se gasta en Claude por día en Comprobantes y en Facturas, contra el freno diario, y la proyección del mes.
+- **Stock y ventas**: ventas por día, cómo te pagan, estado del stock, lo que hay que reponer y pedidos pendientes.
+- **Comprobantes**: cuántos llegaron, cuánto se cobró, por cuenta, para revisar y si la compu está conectada.
+- **Catálogo**: publicados, con y sin stock, ocultos.
 - **Asesor financiero**: pendiente de conectar (Supabase).
 
-Entrás con el mismo usuario de cada app. Los datos los lee tu navegador directo de Firebase con tu sesión: nadie más los ve y no se guarda nada en este repo. Para ver cómo queda sin entrar: agregá `?demo` al final del link.
+Entrás con el mismo usuario de cada app (en **Conexiones**). Los datos los lee tu navegador directo de Firebase con tu sesión: nadie más los ve y no se guarda nada en este repo. Para verlo con números de ejemplo: agregá `?demo` al link.
+
+El gasto en IA lo sube la compu de Comprobantes a Firebase (`datos/estado.ia`) desde la actualización que lo agrega.
 
 | App | Repo | Dónde está publicada |
 |---|---|---|
@@ -16,22 +20,14 @@ Entrás con el mismo usuario de cada app. Los datos los lee tu navegador directo
 | Catálogo por mayor | [nayesjeans/nayesjeans.github.io](https://github.com/nayesjeans/nayesjeans.github.io) | GitHub Pages |
 | Asesor financiero | naye143/asesor-financiero (privado) | Vercel |
 
-## Sumar o cambiar una app
+## Cambiar links o sumar una app
 
-Editá [`apps.json`](apps.json) (se puede desde la web de GitHub, con el lápiz). Cada app tiene:
-
-- `nombre`, `icono` (un emoji)
-- `url`: el link de la app
-- `repo`: `usuario/repo` en GitHub
-- `datos`: de dónde salen las estadísticas (se configura en `panel.js`)
-
-Guardás y en un minuto el panel se actualiza solo.
+Los links y las secciones están al principio de [`panel.js`](panel.js) (`LINKS` y `PAGINAS`). Guardás y en un minuto el panel se actualiza solo.
 
 ## Publicación
 
 Se publica con GitHub Pages usando el workflow `.github/workflows/pages.yml` cada vez que hay un cambio en `main`.
 
-> GitHub Pages en repos **privados** necesita GitHub Pro. Si el repo queda privado en el plan gratis, hay dos opciones: hacerlo público (no tiene claves ni datos, solo links) o importarlo en Vercel (Add New → Project → `naye143/mini-apps`, sin configurar nada).
 
 ## Claves
 
