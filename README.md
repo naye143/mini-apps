@@ -1,6 +1,13 @@
 # Mis mini apps
 
-Panel para tener todas mis mini apps en un solo lugar. Cada app sigue en su propio repo y con su propio link; este panel solo las junta.
+Panel para tener todas mis mini apps en un solo lugar, con las estadísticas de cada una. Cada app sigue en su propio repo y con su propio link.
+
+- **Stock y ventas**: ventas de hoy y del mes, prendas vendidas, gráfico de 7 días, stock bajo y pedidos pendientes.
+- **Comprobantes**: cuántos llegaron hoy, cuánto se cobró, cuántos hay para revisar y si la compu está conectada al WhatsApp.
+- **Catálogo**: artículos publicados y sin stock.
+- **Asesor financiero**: pendiente de conectar (Supabase).
+
+Entrás con el mismo usuario de cada app. Los datos los lee tu navegador directo de Firebase con tu sesión: nadie más los ve y no se guarda nada en este repo. Para ver cómo queda sin entrar: agregá `?demo` al final del link.
 
 | App | Repo | Dónde está publicada |
 |---|---|---|
@@ -13,11 +20,10 @@ Panel para tener todas mis mini apps en un solo lugar. Cada app sigue en su prop
 
 Editá [`apps.json`](apps.json) (se puede desde la web de GitHub, con el lápiz). Cada app tiene:
 
-- `nombre`, `descripcion`, `icono` (un emoji)
+- `nombre`, `icono` (un emoji)
 - `url`: el link de la app
 - `repo`: `usuario/repo` en GitHub
-- `publico`: `true` si el repo es público (así el panel muestra el último cambio)
-- `hosting` y `notas` (opcional)
+- `datos`: de dónde salen las estadísticas (se configura en `panel.js`)
 
 Guardás y en un minuto el panel se actualiza solo.
 

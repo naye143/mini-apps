@@ -8,132 +8,67 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧩</text></svg>">
   <style>
     :root {
-      --bg: #f6f5f2; --card: #ffffff; --text: #1d1d1f; --muted: #6b6b70;
-      --line: #e4e2dc; --accent: #3b5bdb; --ok: #2b8a3e; --warn: #b26a00;
-      --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.04);
+      --bg: #eef2f7; --card: #fff; --soft: #f5f7fb; --text: #16233a; --muted: #5c6b82;
+      --line: #e6ebf2; --denim: #1f3a5f; --bar: #9fb3cf; --orange: #d98b2b; --ok: #2b8a3e; --warn: #c76b00; --bad: #c92a2a;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #141416; --card: #1e1e21; --text: #f2f2f4; --muted: #a0a0a8;
-        --line: #2e2e33; --accent: #8ea4ff; --ok: #69db7c; --warn: #ffc078;
-        --shadow: none;
+        --bg: #0f1724; --card: #172235; --soft: #1e2b42; --text: #e8eef8; --muted: #9aabc4;
+        --line: #26354f; --bar: #3d5478; --ok: #69db7c; --warn: #ffc078; --bad: #ff8787;
       }
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0; background: var(--bg); color: var(--text);
-      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    }
-    main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
-    header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    h1 { font-size: 28px; margin: 0; letter-spacing: -.01em; }
-    .sub { color: var(--muted); margin: 4px 0 24px; }
-    input[type=search] {
-      width: 100%; max-width: 280px; padding: 10px 12px; border-radius: 10px;
-      border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit;
-    }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-    .card {
-      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-      padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow);
-    }
-    .top { display: flex; gap: 12px; align-items: center; }
-    .icon { font-size: 28px; width: 44px; height: 44px; display: grid; place-items: center;
-            background: var(--bg); border-radius: 12px; flex: none; }
-    .card h2 { font-size: 18px; margin: 0; }
-    .hosting { font-size: 13px; color: var(--muted); }
-    .desc { margin: 0; color: var(--text); }
-    .note { margin: 0; font-size: 13px; color: var(--warn); }
-    .meta { font-size: 13px; color: var(--muted); min-height: 20px; }
-    .actions { display: flex; gap: 6px; margin-top: auto; flex-wrap: wrap; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 4px; padding: 7px 11px; border-radius: 10px;
-      text-decoration: none; font-weight: 600; font-size: 14px; border: 1px solid var(--line); color: var(--text);
-    }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    @media (prefers-color-scheme: dark) { .btn.primary { color: #10131f; } }
-    .btn[aria-disabled=true] { opacity: .45; pointer-events: none; }
-    .tag { font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
-    footer { margin-top: 32px; font-size: 13px; color: var(--muted); }
-    footer a { color: var(--accent); }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    header { background: #1f3a5f; background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.04) 0 2px, transparent 2px 6px); color: #fff; padding: 28px 16px 72px; }
+    header .in { max-width: 980px; margin: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+    header small { letter-spacing: .2em; opacity: .7; font-size: 12px; }
+    h1 { margin: 6px 0 0; font-size: 30px; }
+    #actualizado { font-size: 13px; opacity: .75; }
+    .grid { max-width: 980px; margin: -48px auto 24px; padding: 0 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 16px; }
+    .card { background: var(--card); border-radius: 18px; box-shadow: 0 10px 30px rgba(31,58,95,.12); padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .top { display: flex; align-items: center; gap: 12px; }
+    .icon { font-size: 24px; width: 44px; height: 44px; border-radius: 12px; background: var(--soft); display: grid; place-items: center; flex: none; }
+    .top h2 { flex: 1; font-size: 18px; margin: 0; }
+    .btn { background: var(--orange); color: #fff; font-weight: 700; padding: 7px 14px; border-radius: 99px; font-size: 14px; text-decoration: none; border: 0; cursor: pointer; font-family: inherit; }
+    .btn.sec { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+    .btn[aria-disabled=true] { opacity: .4; pointer-events: none; }
+    .kpis { margin-bottom: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .kpi { background: var(--soft); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+    .kpi span { display: block; font-size: 12px; color: var(--muted); }
+    .kpi strong { font-size: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+    @media (max-width: 480px) { .kpi strong { font-size: 16px; white-space: normal; } .kpi { padding: 8px 10px; } }
+    .spark { display: flex; flex: none; align-items: flex-end; gap: 4px; height: 44px; }
+    .spark i { flex: 1; background: var(--bar); border-radius: 3px 3px 0 0; min-height: 2px; }
+    .spark i:last-child { background: var(--denim); }
+    @media (prefers-color-scheme: dark) { .spark i:last-child { background: #8ea4ff; } }
+    .days { display: flex; gap: 4px; font-size: 11px; color: var(--muted); margin: 4px 0 12px; line-height: 1; }
+    .days span { flex: 1; text-align: center; }
+    .notes { font-size: 13px; color: var(--muted); display: flex; gap: 4px 10px; flex-wrap: wrap; margin: 0; }
+    .ok { color: var(--ok); font-weight: 600; } .warn { color: var(--warn); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+    form.login { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+    @media (max-width: 480px) { form.login { grid-template-columns: 1fr; } }
+    form.login input { padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--soft); color: var(--text); font: inherit; min-width: 0; }
+    .msg { font-size: 14px; color: var(--muted); margin: 0; }
+    .salir { background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 0; }
+    footer { max-width: 980px; margin: 0 auto; padding: 0 16px 32px; color: var(--muted); font-size: 13px; }
+    footer a { color: inherit; }
   </style>
 </head>
 <body>
-  <main>
-    <header>
-      <h1>🧩 Mis mini apps</h1>
-      <input type="search" id="buscar" placeholder="Buscar app…" aria-label="Buscar app">
-    </header>
-    <p class="sub" id="resumen">Cargando…</p>
-    <section class="grid" id="apps" aria-live="polite"></section>
-    <footer>
-      Para sumar o cambiar una app, editá <code>apps.json</code> en el repo
-      <a href="https://github.com/naye143/mini-apps" target="_blank" rel="noopener">mini-apps</a>.
-    </footer>
-  </main>
-
-  <script>
-    const $ = (s) => document.querySelector(s);
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-    function hace(fecha) {
-      const d = (Date.now() - new Date(fecha)) / 1000;
-      if (d < 3600) return `hace ${Math.max(1, Math.round(d / 60))} min`;
-      if (d < 86400) return `hace ${Math.round(d / 3600)} h`;
-      const dias = Math.round(d / 86400);
-      return dias === 1 ? 'ayer' : `hace ${dias} días`;
-    }
-
-    function tarjeta(app) {
-      const repoUrl = `https://github.com/${app.repo}`;
-      return `
-        <article class="card" data-buscar="${esc((app.nombre + ' ' + app.descripcion).toLowerCase())}">
-          <div class="top">
-            <div class="icon" aria-hidden="true">${esc(app.icono || '📦')}</div>
-            <div>
-              <h2>${esc(app.nombre)}</h2>
-              <div class="hosting">${esc(app.hosting || '')}${app.publico ? '' : ' · <span class="tag">privado</span>'}</div>
-            </div>
-          </div>
-          <p class="desc">${esc(app.descripcion)}</p>
-          ${app.notas ? `<p class="note">${esc(app.notas)}</p>` : ''}
-          <div class="meta" id="meta-${esc(app.id)}"></div>
-          <div class="actions">
-            <a class="btn primary" href="${esc(app.url || '#')}" target="_blank" rel="noopener" ${app.url ? '' : 'aria-disabled="true"'}>Abrir app ↗</a>
-            <a class="btn" href="${esc(repoUrl)}" target="_blank" rel="noopener">Código</a>
-            <a class="btn" href="${esc(repoUrl)}/commits" target="_blank" rel="noopener">Cambios</a>
-          </div>
-        </article>`;
-    }
-
-    // Último cambio de cada repo público (API pública de GitHub, sin claves).
-    async function ultimoCambio(app) {
-      const el = document.getElementById('meta-' + app.id);
-      if (!app.publico) { el.textContent = 'Repo privado: mirá los cambios en GitHub.'; return; }
-      try {
-        const r = await fetch(`https://api.github.com/repos/${app.repo}/commits?per_page=1`);
-        if (!r.ok) throw new Error(r.status);
-        const [c] = await r.json();
-        const msg = c.commit.message.split('\n')[0];
-        el.innerHTML = `Último cambio ${esc(hace(c.commit.committer.date))}: <em>${esc(msg.length > 60 ? msg.slice(0, 57) + '…' : msg)}</em>`;
-      } catch { el.textContent = ''; }
-    }
-
-    async function cargar() {
-      let apps = [];
-      try { apps = await (await fetch('apps.json', { cache: 'no-store' })).json(); }
-      catch { $('#resumen').textContent = 'No pude leer apps.json.'; return; }
-      $('#apps').innerHTML = apps.map(tarjeta).join('');
-      $('#resumen').textContent = `${apps.length} apps en un solo lugar.`;
-      apps.forEach(ultimoCambio);
-    }
-
-    $('#buscar').addEventListener('input', (e) => {
-      const q = e.target.value.trim().toLowerCase();
-      document.querySelectorAll('.card').forEach((c) => { c.hidden = q && !c.dataset.buscar.includes(q); });
-    });
-
-    cargar();
-  </script>
+  <header>
+    <div class="in">
+      <div><small>NAYES · PANEL</small><h1>Mis mini apps</h1></div>
+      <div id="actualizado"></div>
+    </div>
+  </header>
+  <main class="grid" id="apps" aria-live="polite"></main>
+  <footer>
+    Los datos se leen directo desde tu navegador con tu usuario de cada app. Nada se guarda en este repo.
+    Para sumar o cambiar una app, editá <a href="https://github.com/naye143/mini-apps/blob/main/apps.json">apps.json</a>.
+  </footer>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="panel.js"></script>
 </body>
 </html>
