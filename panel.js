@@ -227,11 +227,21 @@ function calcCredito(d) {
   const c = leerCredito();
   const dias = d?.estado?.ia?.dias;
   if (!c || !dias) return c ? { ...c, sinDatos: true } : null;
-  const gastado = Object.entries(dias).filter(([k]) => k >= c.desde).reduce((s, [, f]) => s + N(f.total), 0);
+  // Con la clave de admin en la compu llega el gasto real de Anthropic (ia.real). Tiene horas de demora,
+  // así que desde el día en que se cortó se usa el mayor entre el real y el cálculo de la app.
+  const real = d.estado.ia.real;
+  const corte = real?.refrescado ? String(real.refrescado).slice(0, 10) : null;
+  const todos = new Set([...Object.keys(dias), ...Object.keys(real?.dias || {})]);
+  let gastado = 0;
+  for (const k of todos) {
+    if (k < c.desde) continue;
+    const est = N(dias[k]?.total), r = N(real?.dias?.[k]);
+    gastado += !real ? est : corte && k >= corte ? Math.max(r, est) : r;
+  }
   const queda = Math.max(0, N(c.monto) - gastado);
   const ult = Object.entries(dias).filter(([k]) => k >= new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10));
   const porDia = ult.reduce((s, [, f]) => s + N(f.total), 0) / 7;
-  return { ...c, gastado, queda, pct: Math.min(100, (gastado / N(c.monto)) * 100), alcanza: porDia > 0 ? Math.floor(queda / porDia) : null, viejo: c.desde < new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10) };
+  return { ...c, real: Boolean(real), refrescado: real?.refrescado || null, gastado, queda, pct: Math.min(100, (gastado / N(c.monto)) * 100), alcanza: porDia > 0 ? Math.floor(queda / porDia) : null, viejo: c.desde < new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10) };
 }
 function cajaCredito(cp) {
   const c = calcCredito(cp);
@@ -240,12 +250,12 @@ function cajaCredito(cp) {
   if (!c) return caja('Crédito de Claude', 'Poné cuánto cargaste en la consola de Claude y qué día, y el panel te va restando lo que gasta la app', form);
   if (c.sinDatos) return caja('Crédito de Claude', `Cargaste ${usd(c.monto)}. Falta que la compu suba el gasto para poder restarlo.`, form);
   const color = c.queda <= N(c.monto) * 0.2 ? 'var(--red)' : c.queda <= N(c.monto) * 0.5 ? 'var(--amber)' : 'var(--green)';
-  const cuerpo = `<div class="credito-top"><div><span class="muted small">Te queda (aprox.)</span><div class="kpi-val" style="color:${color};margin:6px 0">${usd(c.queda)}</div><span class="muted small">de ${usd(c.monto)} cargados el ${esc(etiquetaDia(c.desde))}</span></div>
+  const cuerpo = `<div class="credito-top"><div><span class="muted small">Te queda${c.real ? '' : ' (aprox.)'}</span><div class="kpi-val" style="color:${color};margin:6px 0">${usd(c.queda)}</div><span class="muted small">de ${usd(c.monto)} cargados el ${esc(etiquetaDia(c.desde))}</span></div>
     <div class="credito-num"><span class="muted small">Gastado</span><b>${usdCorto(c.gastado)}</b><span class="muted small">${c.alcanza !== null ? `Al ritmo de esta semana alcanza para ~${c.alcanza} días` : 'Sin gasto esta semana'}</span></div></div>
     <div class="track big"><div class="fill" style="width:${c.pct}%;--c:${color}"></div></div>
     ${c.viejo ? '<p class="desc amber" style="margin:10px 0 0">La carga tiene más de 30 días: el gasto anterior a eso no está en el panel, así que puede quedarte menos.</p>' : ''}
-    <p class="desc" style="margin:12px 0 14px">Es un cálculo con los tokens de cada lectura. El saldo exacto está en la consola de Claude (Billing). Si no coincide, corregí el monto o la fecha acá.</p>${form}`;
-  return caja('Crédito de Claude', 'Lo que cargaste menos lo que gastó la app desde ese día', cuerpo);
+    <p class="desc" style="margin:12px 0 14px">${c.real ? `<span class="up">● Gasto real de Anthropic</span>${c.refrescado ? `, al día hasta ${esc(new Date(c.refrescado).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}` : ''}; lo más nuevo lo completa el cálculo de la app. Incluye todo lo que gasta esa cuenta de la API.` : 'Es un cálculo con los tokens de cada lectura. Para el número real, poné la clave de administrador en la compu.'} El saldo exacto siempre está en la consola de Claude (Billing).</p>${form}`;
+  return caja('Crédito de Claude', c.real ? 'Lo que cargaste menos lo que gastó tu cuenta de Claude desde ese día' : 'Lo que cargaste menos lo que gastó la app desde ese día', cuerpo);
 }
 
 function calcIA(d, p) {
@@ -292,7 +302,8 @@ const EJEMPLO = {
     comprobantes.sort((a, b) => b.ms - a.ms);
     const dias = {};
     for (let i = 0; i < 30; i++) { const c = 0.03 + ((i * 7) % 6) * 0.012, f = i % 3 ? 0.01 + ((i * 3) % 4) * 0.008 : 0; dias[new Date(Date.now() - i * 864e5).toISOString().slice(0, 10)] = { total: c + f, comprobantes: c, facturas: f }; }
-    return { comprobantes, cuentas, estado: { estado: 'conectado', visto: Date.now() - 30000, ia: { limiteDiario: 1, dias } } };
+    const realDias = Object.fromEntries(Object.entries(dias).map(([k, f]) => [k, +(f.total * 1.04).toFixed(4)]));
+    return { comprobantes, cuentas, estado: { estado: 'conectado', visto: Date.now() - 30000, ia: { limiteDiario: 1, dias, real: { dias: realDias, refrescado: new Date(Date.now() - 5 * 36e5).toISOString() } } } };
   },
 };
 
